@@ -1,0 +1,33 @@
+{
+  "artifacts": [
+    {
+      "bytes": 617,
+      "path": "iztok-0.2.0-preview-automation-linux-x86_64.junit.xml",
+      "sha256": "fda87c57ba5074837fc309f668877adabc7dad9f424f9a46b408cc26cfdbc027"
+    },
+    {
+      "bytes": 143700292,
+      "path": "iztok-0.2.0-preview-automation-linux-x86_64.tar.xz",
+      "sha256": "f405388d566e134e701232889018ee89a32f8abcc8868d8bea502e317480fd98"
+    },
+    {
+      "bytes": 109656052,
+      "path": "iztok-0.2.0-preview-linux-x86_64.tar.xz",
+      "sha256": "ccb257003a9fe24e39bf4766a2607214b142f43786d175ef3ac9ec3de6739379"
+    },
+    {
+      "bytes": 118714840,
+      "path": "iztok_0.2.0-preview_amd64.deb",
+      "sha256": "eed8404d50234e8d2e0d18d561877ab713257bce23d4c0a6eeb655bb72c9cd5b"
+    },
+    {
+      "bytes": 1246215,
+      "path": "sbom.cdx.json",
+      "sha256": "e490f3d77962a0463c1344d0bf0f039c01765081c99a5f25e3af3b11e179e229"
+    }
+  ],
+  "commit": "9a6ee81c7687935c5f83d90474397cba6cd581d2",
+  "product": "Iztok",
+  "schemaVersion": 1,
+  "version": "0.2.0-preview"
+}
