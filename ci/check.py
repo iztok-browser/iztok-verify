@@ -129,8 +129,16 @@ def check(root):
             bundles = {p.name.removesuffix('.sigstore.json') for p in rel.glob('*.sigstore.json')}
             for name in sorted(set(listed) - bundles):
                 failures.append(f'{rel.name}: {name} is in SHA256SUMS but has no {name}.sigstore.json')
+            # A small file published here (release.json, sbom.cdx.json) must hash to its line; one that SHA256SUMS
+            # does not list is checked against its own hash, so SHA256SUMS itself is the only unlisted bundle allowed.
+            for name in sorted(listed):
+                if (rel / name).is_file() and hashlib.sha256((rel / name).read_bytes()).hexdigest() != listed[name]:
+                    failures.append(f'{rel.name}: {name} does not hash to its SHA256SUMS line')
             for name in sorted(bundles - set(listed) - {'SHA256SUMS'}):
-                failures.append(f'{rel.name}: {name}.sigstore.json has no SHA256SUMS line')
+                if (rel / name).is_file():
+                    listed[name] = hashlib.sha256((rel / name).read_bytes()).hexdigest()
+                else:
+                    failures.append(f'{rel.name}: {name}.sigstore.json has no SHA256SUMS line and {name} is not here')
             for name in sorted(set(listed) & bundles):
                 try:
                     check_bundle(rel / f'{name}.sigstore.json', listed[name], release_key, rekor_key)

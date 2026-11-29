@@ -8,10 +8,18 @@ one Iztok's release pipeline signed (key in GCP KMS, signed with cosign) and tha
 Rekor log.
 
 ```sh
-v=v0.2.0-preview; f=iztok-0.2.0-preview-linux-x86_64.tar.xz
+v=v0.2.0-preview; f=iztok_0.2.0-preview_amd64.deb   # or iztok-0.2.0-preview-linux-x86_64.tar.xz
+# 1. SHA256SUMS is the release's own signed list of every artifact.
+cosign verify-blob --key iztok-release-signing.pub --bundle releases/$v/SHA256SUMS.sigstore.json releases/$v/SHA256SUMS
+# 2. The file you downloaded is the one in that list.
 grep " $f\$" releases/$v/SHA256SUMS | sha256sum -c
+# 3. Optionally, its own signature and Rekor entry too.
 cosign verify-blob --key iztok-release-signing.pub --bundle releases/$v/$f.sigstore.json "$f"
 ```
+
+Each `releases/<tag>/` holds the release's `SHA256SUMS`, `release.json` and `sbom.cdx.json` and a `.sigstore.json`
+bundle for each of them and for every artifact, copied unmodified from the release. v0.0.0 is not mirrored: it was
+signed with an earlier key that no release publishes, so this repository cannot vouch for it.
 
 Used by zeta-reticuli-inc/workstation, which installs Iztok in the developer workstation image and pins the same
 digest.

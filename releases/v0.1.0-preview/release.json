@@ -1,0 +1,18 @@
+{
+  "artifacts": [
+    {
+      "bytes": 109612632,
+      "path": "iztok-0.1.0-preview-linux-x86_64.tar.xz",
+      "sha256": "d35a9155d3c5d9c49db0a25b5b7fcb8718689acfce1f57af3a82a5d675390563"
+    },
+    {
+      "bytes": 429,
+      "path": "sbom.cdx.json",
+      "sha256": "95fa41cddedcb657cb080e460d0900633a4f1922f00e473a8c42dac9796921f5"
+    }
+  ],
+  "commit": "4f09fa9c14ecd687c3e67c754bbfabf6fe94f542",
+  "product": "Iztok",
+  "schemaVersion": 1,
+  "version": "0.1.0-preview"
+}
