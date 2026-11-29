@@ -1,0 +1,36 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  merge_group:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# One job named ci, on the runners the variable CI_RUNS_ON names (a JSON list of labels; the organisation sets it).
+# Without the variable CI does not run: GitHub-hosted machines are never used. Everything CI judges is in ci/check.py.
+jobs:
+  ci:
+    name: ci
+    runs-on: ${{ fromJSON(vars.CI_RUNS_ON) }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Scan for secrets (gitleaks)
+        run: |
+          tracked="$RUNNER_TEMP/gitleaks-tracked"
+          git checkout-index --all --force --prefix="$tracked/"
+          podman run --rm --network=none --security-opt label=disable -v "$tracked:/scan:ro" -w /scan ghcr.io/gitleaks/gitleaks:v8.28.0@sha256:cdbb7c955abce02001a9f6c9f602fb195b7fadc1e812065883f695d1eeaba854 \
+            dir --redact --no-banner --exit-code 1 .
+      - name: Every SHA256SUMS entry has a bundle that matches, verifies and is in Rekor (ci/check.py, offline)
+        run: python3 ci/check.py --self-test
