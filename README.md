@@ -15,3 +15,12 @@ cosign verify-blob --key iztok-release-signing.pub --bundle releases/$v/$f.sigst
 
 Used by zeta-reticuli-inc/workstation, which installs Iztok in the developer workstation image and pins the same
 digest.
+
+## What CI checks
+
+`ci/check.py` (run by `.github/workflows/ci.yml`, offline, with no artifacts or secrets) checks every `releases/<tag>/`:
+each `SHA256SUMS` line has a `<file>.sigstore.json` and each bundle has a line; the bundle's digest is that line's
+hash; its signature verifies with `iztok-release-signing.pub`; its Rekor entry records the same digest, signature and
+key; and the entry is in the Rekor log pinned in `trust/rekor.sigstore.dev.pub` (signed entry timestamp, inclusion
+proof to the checkpoint root, checkpoint signature). `SHA256SUMS.sigstore.json`, once published, is checked against
+`SHA256SUMS` itself. `python3 ci/check.py --self-test` also proves that removing a bundle or changing a hash fails.
