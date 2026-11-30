@@ -15,3 +15,11 @@ cosign verify-blob --key iztok-release-signing.pub --bundle releases/$v/$f.sigst
 
 Used by zeta-reticuli-inc/workstation, which installs Iztok in the developer workstation image and pins the same
 digest.
+
+## Public downloads
+
+The signed release artifacts are public at `https://storage.googleapis.com/zr-iztok-releases/<tag>/`
+(e.g. `.../v0.2.0-preview/iztok-0.2.0-preview-linux-x86_64.tar.xz`). The mirror workflow
+(`.github/workflows/mirror.yml`) copies them from the private release daily, after checking every
+SHA256SUMS entry against its artifact and that each artifact has its `.sig` and `.sigstore.json`.
+Verify a download exactly as above: the SHA256SUMS and bundles are the same files, mirrored.

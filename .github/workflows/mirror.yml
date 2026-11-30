@@ -1,0 +1,73 @@
+name: mirror
+on:
+  schedule: [{cron: "17 5 * * *"}]   # daily, after the release pipeline
+  workflow_dispatch:
+permissions: {contents: read, id-token: write}
+concurrency: {group: mirror, cancel-in-progress: false}
+# Mirror the signed Iztok release artifacts to the public bucket (zr-platform/infrastructure
+# gcp/iztok_releases.tf), checking every SHA256SUMS entry first (iztok-verify#4), so the public
+# download (iztok-site#30) serves exactly what the release pipeline signed.
+jobs:
+  mirror:
+    runs-on: ${{ fromJSON(vars.CI_RUNS_ON) }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {fetch-depth: 1, persist-credentials: false, clean: false}
+      - id: app
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.CI_APP_CLIENT_ID }}
+          private-key: ${{ secrets.CI_APP_PRIVATE_KEY }}
+          owner: iztok-browser
+          repositories: iztok
+      - name: Latest release and its assets
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+        run: |
+          set -euo pipefail
+          tag=$(gh release list -R iztok-browser/iztok --limit 1 --json tagName --jq '.[0].tagName')
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "TAG=$tag" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/assets"
+          gh release download "$tag" -R iztok-browser/iztok -D "$RUNNER_TEMP/assets" \
+            -p 'SHA256SUMS' -p '*.deb' -p '*.tar.xz' -p '*.sig' -p '*.sigstore.json' -p 'iztok-release-signing.pub'
+          ls -la "$RUNNER_TEMP/assets"
+      - name: Every SHA256SUMS entry matches its artifact
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/assets"
+          # every entry in SHA256SUMS must exist and hash-match (iztok-verify#4)
+          sha256sum -c SHA256SUMS
+          # and every artifact must have a signature and a sigstore bundle
+          for f in *.deb *.tar.xz; do
+            [ -f "$f.sig" ] || { echo "missing $f.sig"; exit 1; }
+            [ -f "$f.sigstore.json" ] || { echo "missing $f.sigstore.json"; exit 1; }
+          done
+          echo "all $(wc -l < SHA256SUMS) entries verified"
+      - id: auth
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_MIRROR_SA }}
+          token_format: access_token
+      - name: Upload to the public bucket
+        env:
+          TOKEN: ${{ steps.auth.outputs.access_token }}
+          BUCKET: zr-iztok-releases
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/assets"
+          for f in *; do
+            name="$TAG/$f"
+            enc=$(python3 -c "import urllib.parse,sys; print(urllib.parse.quote(sys.argv[1], safe=''))" "$name")
+            curl -fsS -X POST "https://storage.googleapis.com/upload/storage/v1/b/$BUCKET/o?uploadType=media&name=$enc" \
+              -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/octet-stream' --data-binary "@$f" \
+              | python3 -c 'import json,sys; d=json.load(sys.stdin); print("uploaded", d["name"], d["size"])'
+          done
+      - name: The public URL serves the release
+        run: |
+          set -euo pipefail
+          code=$(curl -s -o /dev/null -w '%{http_code}' "https://storage.googleapis.com/zr-iztok-releases/$TAG/SHA256SUMS")
+          [ "$code" = 200 ] || { echo "public URL returned $code"; exit 1; }
+          echo "public: https://storage.googleapis.com/zr-iztok-releases/$TAG/"
